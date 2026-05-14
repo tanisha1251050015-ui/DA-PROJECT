@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COVID-19 Global Impact & Vaccination Analysis | Professional Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0c10;
+            color: #e8edf2;
+            scroll-behavior: smooth;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1a1d24; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #667eea; border-radius: 10px; }
+
+        .nav-tabs {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(10, 12, 16, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(102, 126, 234, 0.3);
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 1rem 2rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            padding: 0.7rem 1.5rem;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #9ca3af;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .tab-btn i { margin-right: 8px; }
+
+        .tab-btn:hover {
+            background: rgba(102, 126, 234, 0.2);
+            color: #e8edf2;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .tab-content { display: none; opacity: 0; animation: fadeIn 0.4s ease forwards; }
+        .tab-content.active-tab { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: translateY(0);} }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+        .hero {
+            background: linear-gradient(135deg, #0f1117 0%, #1a1d2e 100%);
+            border-radius: 32px;
+            padding: 4rem 3rem;
+            margin-bottom: 3rem;
+            text-align: center;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        .hero h1 { font-size: 3rem; font-weight: 800; background: linear-gradient(135deg, #fff, #a0aec0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .hero p { font-size: 1.1rem; color: #9ca3af; }
+
+        .slide-up-text {
+            background: rgba(102, 126, 234, 0.15);
+            backdrop-filter: blur(12px);
+            border-radius: 60px;
+            padding: 0.8rem 1.8rem;
+            display: inline-block;
+            margin-top: 2rem;
+            transition: all 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        .slide-up-text.scrolled { transform: translateY(-80px); opacity: 0; }
+
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin: 2rem 0; }
+        .card {
+            background: #12151c;
+            border-radius: 24px;
+            padding: 1.8rem;
+            border: 1px solid #1e2430;
+            transition: all 0.2s;
+        }
+        .card:hover { border-color: #667eea; transform: translateY(-4px); }
+
+        .timeline { display: flex; flex-direction: column; gap: 1rem; margin: 2rem 0; }
+        .timeline-item {
+            background: #12151c;
+            border-left: 4px solid #667eea;
+            padding: 1.2rem 1.5rem;
+            border-radius: 16px;
+        }
+
+        .kpi-row { display: flex; flex-wrap: wrap; gap: 1.2rem; justify-content: center; margin: 2rem 0; }
+        .kpi-card {
+            background: #12151c;
+            border-radius: 24px;
+            padding: 1.5rem;
+            text-align: center;
+            flex: 1;
+            min-width: 170px;
+            border: 1px solid #1e2430;
+        }
+        .kpi-number { font-size: 2.2rem; font-weight: 800; background: linear-gradient(135deg, #667eea, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 1.5rem; margin: 2rem 0; }
+        .chart-box { background: #12151c; border-radius: 24px; padding: 1.5rem; border: 1px solid #1e2430; }
+        .chart-box h3 { margin-bottom: 1rem; color: #e8edf2; }
+        canvas { max-height: 300px; width: 100%; }
+
+        /* Analysis Tab - Image Cards */
+        .analysis-grid { display: flex; flex-direction: column; gap: 2rem; }
+        .analysis-block {
+            background: #12151c;
+            border-radius: 28px;
+            padding: 2rem;
+            border: 1px solid #1e2430;
+            transition: 0.2s;
+        }
+        .analysis-block:hover { border-color: #667eea; }
+        .analysis-title { font-size: 1.5rem; margin-bottom: 0.5rem; color: #667eea; font-weight: 600; }
+        .analysis-subtitle { color: #9ca3af; font-size: 0.9rem; margin-bottom: 1rem; border-left: 3px solid #667eea; padding-left: 1rem; }
+        .image-container {
+            background: #0f1117;
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            text-align: center;
+            border: 1px solid #1e2430;
+        }
+        .image-container img {
+            max-width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+        /* HIGHLIGHTED FIGURE CAPTION STYLE */
+        .image-caption {
+            margin-top: 0.8rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #c084fc;
+            background: rgba(96, 165, 250, 0.1);
+            display: inline-block;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            letter-spacing: 0.3px;
+            border: 1px solid rgba(192, 132, 252, 0.3);
+            backdrop-filter: blur(4px);
+        }
+        .analysis-text { line-height: 1.6; color: #cbd5e1; margin: 1rem 0; }
+        .data-badge {
+            display: inline-block;
+            background: #1e2430;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-right: 0.5rem;
+            color: #a78bfa;
+        }
+
+        .country-table { width: 100%; border-collapse: collapse; background: #12151c; border-radius: 20px; overflow: hidden; }
+        .country-table th, .country-table td { padding: 0.8rem; text-align: left; border-bottom: 1px solid #1e2430; }
+        .country-table th { background: #1a1d2e; color: #667eea; }
+        .country-table tr:hover { background: #181e28; }
+
+        .footer { text-align: center; padding: 2rem; background: #0a0c10; border-top: 1px solid #1e2430; color: #64748b; margin-top: 3rem; }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 1.8rem; }
+            .container { padding: 1rem; }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="nav-tabs">
+    <button class="tab-btn active" data-tab="tab1"><i class="fas fa-virus"></i> COVID Impact & Waves</button>
+    <button class="tab-btn" data-tab="tab2"><i class="fas fa-chart-line"></i> Country Analysis</button>
+    <button class="tab-btn" data-tab="tab3"><i class="fas fa-chart-simple"></i> Trends & Charts</button>
+    <button class="tab-btn" data-tab="tab4"><i class="fas fa-microscope"></i> Our Analysis</button>
+</div>
+
+<!-- ================= TAB 1: COVID IMPACT & WAVES ================= -->
+<div id="tab1" class="tab-content active-tab">
+    <div class="container">
+        <div class="hero">
+            <h1>COVID-19: Threat, Effects & Consequences</h1>
+            <p>A global health crisis that reshaped our world — from first outbreak to vaccination-driven recovery.</p>
+            <div id="slideText" class="slide-up-text"><i class="fas fa-arrow-down"></i> Scroll down for wave timeline</div>
+        </div>
+
+        <div id="timelineSection">
+            <h2 style="font-size: 1.8rem; margin-bottom: 1rem;"><i class="fas fa-chart-line"></i> The Three Waves & Timeline</h2>
+            <div class="timeline">
+                <div class="timeline-item"><strong>🌊 First Wave (Early 2020 – Summer 2020)</strong><br>Origin in Wuhan, China → Global spread. High mortality in elderly, overwhelmed healthcare systems.</div>
+                <div class="timeline-item"><strong>🌊 Second Wave (Late 2020 – Spring 2021)</strong><br>New variants (Alpha, Delta). Higher transmission. Vaccination campaigns started.</div>
+                <div class="timeline-item"><strong>🌊 Third Wave (Summer 2021 – Early 2022)</strong><br>Delta surge, then Omicron. Boosters and vaccines reduced mortality significantly.</div>
+                <div class="timeline-item"><strong>💉 Post-Wave & Endemic Phase (2023–2025)</strong><br>Vaccination coverage increased, hospitalizations dropped dramatically.</div>
+            </div>
+        </div>
+
+        <div class="kpi-row">
+            <div class="kpi-card"><div class="kpi-number">23.98%</div><div class="kpi-label">🌍 Global Vaccination Coverage</div></div>
+            <div class="kpi-card"><div class="kpi-number">1.04%</div><div class="kpi-label">⚠️ Global Fatality Rate</div></div>
+            <div class="kpi-card"><div class="kpi-number">125M</div><div class="kpi-label">💉 Doses Administered</div></div>
+            <div class="kpi-card"><div class="kpi-number">4.2M</div><div class="kpi-label">📊 Total Global Deaths</div></div>
+        </div>
+
+        <div class="card">
+            <h3><i class="fas fa-chart-line"></i> Key Insight Summary</h3>
+            <p>Analysis confirms a strong negative correlation between vaccination coverage and COVID-19 fatality rates. Global vaccination at 23.98% remains below herd immunity threshold (70%). Total global deaths: <strong>4,207,777</strong> with United States reporting highest deaths (1,235,885).</p>
+        </div>
+    </div>
+</div>
+
+<!-- ================= TAB 2: COUNTRY ANALYSIS ================= -->
+<div id="tab2" class="tab-content">
+    <div class="container">
+        <h2 style="font-size: 2rem; margin-bottom: 1rem;"><i class="fas fa-globe-americas"></i> Country-wise Analysis</h2>
+        <p style="margin-bottom: 1.5rem;">Vaccination coverage vs fatality rates across countries. <strong style="color:#48bb78;">Higher vaccination → lower fatality.</strong></p>
+        
+        <div style="overflow-x: auto;">
+            <table class="country-table">
+                <thead><tr><th>Country</th><th>Fatality Rate (%)</th><th>Vaccination (%)</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Yemen</td><td>18.51%</td><td>23.93%</td></tr>
+                    <tr><td>Syrian Arab Republic</td><td>5.64%</td><td>23.93%</td></tr>
+                    <tr><td>Tunisia</td><td>2.66%</td><td>23.93%</td></tr>
+                    <tr><td>Trinidad and Tobago</td><td>2.35%</td><td>23.93%</td></tr>
+                    <tr><td>Zimbabwe</td><td>2.26%</td><td>23.93%</td></tr>
+                    <tr><td>Uganda</td><td>2.12%</td><td>23.93%</td></tr>
+                    <tr><td>United Republic of Tanzania</td><td>2.07%</td><td>23.93%</td></tr>
+                    <tr><td>Ukraine</td><td>2.03%</td><td>23.93%</td></tr>
+                    <tr><td>Zambia</td><td>1.23%</td><td>23.93%</td></tr>
+                    <tr><td>United States of America</td><td>1.21%</td><td>23.93%</td></tr>
+                    <tr><td>United Kingdom</td><td>1.05%</td><td>23.93%</td></tr>
+                    <tr style="background:#1a1d2e;"><td><strong>Global Average</strong></td><td><strong>1.04%</strong></td><td><strong>23.93%</strong></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="kpi-row">
+            <div class="kpi-card"><div class="kpi-number">Yemen</div><div class="kpi-label">Highest Fatality (18.51%)</div></div>
+            <div class="kpi-card"><div class="kpi-number">23.93%</div><div class="kpi-label">Global Avg Vaccination</div></div>
+            <div class="kpi-card"><div class="kpi-number">1.04%</div><div class="kpi-label">Global Avg Fatality</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= TAB 3: TRENDS & CHARTS (Interactive) ================= -->
+<div id="tab3" class="tab-content">
+    <div class="container">
+        <h2 style="font-size: 2rem; margin-bottom: 1rem;"><i class="fas fa-chart-simple"></i> Trends: Vaccination vs Death Rate</h2>
+        <div class="charts-grid">
+            <div class="chart-box"><h3>📈 Top 10 Countries by Death Toll</h3><canvas id="topDeathsChart"></canvas></div>
+            <div class="chart-box"><h3>🌍 Regional Death Distribution</h3><canvas id="regionalDeathsChart"></canvas></div>
+        </div>
+        <div class="charts-grid">
+            <div class="chart-box"><h3>👥 Vaccine Doses by Demographic</h3><canvas id="demographicChart"></canvas></div>
+            <div class="chart-box"><h3>📉 Yearly Fatality vs Vaccination Trend</h3><canvas id="yearlyTrendChart"></canvas></div>
+        </div>
+        <div class="card"><h3>💡 Interpretation</h3><p>United States leads in total deaths (1.23M) followed by Brazil (703K) and India (533K). Elderly population received highest vaccine doses (82M), followed by female (23M) and male (20M).</p></div>
+    </div>
+</div>
+
+<!-- ================= TAB 4: OUR ANALYSIS (HIGHLIGHTED CAPTIONS, NO MISSING TEXT) ================= -->
+<div id="tab4" class="tab-content">
+    <div class="container">
+        <div class="analysis-grid">
+
+            <!-- Analysis 1 -->
+            <div class="analysis-block">
+                <div class="analysis-title"><i class="fas fa-virus"></i> Cumulative COVID-19 Cases by Country</div>
+                <div class="analysis-subtitle">Comparison of cumulative confirmed cases among major countries</div>
+                <div class="image-container">
+                    <img src="Screenshot 2026-05-14 234909.png" alt="Cumulative Cases by Country">
+                    <div class="image-caption">Figure 1: Total cumulative COVID-19 cases recorded across selected countries.</div>
+                </div>
+                <div class="analysis-text">
+                    <span class="data-badge">Observation</span>
+                    The United States and China reported the highest cumulative case counts among all countries shown in the analysis. India also recorded significantly high cases, reflecting the widespread global impact of the pandemic.
+                </div>
+            </div>
+
+            <!-- Analysis 2 -->
+            <div class="analysis-block">
+                <div class="analysis-title"><i class="fas fa-skull-crossbones"></i> New Deaths by Country</div>
+                <div class="analysis-subtitle">Country-wise comparison of reported COVID-19 deaths</div>
+                <div class="image-container">
+                    <img src="Screenshot 2026-05-14 234923.png" alt="New Deaths by Country">
+                    <div class="image-caption">Figure 2: Distribution of new COVID-19 deaths across countries.</div>
+                </div>
+                <div class="analysis-text">
+                    <span class="data-badge">Observation</span>
+                    The United States recorded the highest number of deaths, followed by Brazil and India. This indicates the severe health burden faced by heavily populated and highly affected countries during the pandemic.
+                </div>
+            </div>
+
+            <!-- Analysis 3 -->
+            <div class="analysis-block">
+                <div class="analysis-title"><i class="fas fa-globe"></i> WHO Regional Distribution</div>
+                <div class="analysis-subtitle">Regional analysis of cumulative cases and deaths</div>
+                <div class="image-container">
+                    <img src="Screenshot 2026-05-14 234946.png" alt="WHO Regional Distribution">
+                    <div class="image-caption">Figure 3: WHO region-wise distribution of cumulative COVID-19 cases and deaths.</div>
+                </div>
+                <div class="analysis-text">
+                    <span class="data-badge">Observation</span>
+                    The Americas (AMR) and Western Pacific Region (WPR) contributed the largest share of total cases. Europe and South-East Asia also showed significant impact, while the OTHER category remained minimal.
+                </div>
+            </div>
+
+            <!-- Analysis 4 -->
+            <div class="analysis-block">
+                <div class="analysis-title"><i class="fas fa-chart-line"></i> Daily New Cases and Death Trend</div>
+                <div class="analysis-subtitle">Timeline analysis of daily reported cases and deaths</div>
+                <div class="image-container">
+                    <img src="Screenshot 2026-05-14 235002.png" alt="Daily Cases and Deaths Trend">
+                    <div class="image-caption">Figure 4: Trend of daily new COVID-19 cases and deaths over time.</div>
+                </div>
+                <div class="analysis-text">
+                    <span class="data-badge">Observation</span>
+                    The graph highlights multiple waves of infection between 2020 and 2023. Peaks in new cases were followed by increases in deaths, demonstrating the strong relationship between infection surges and mortality.
+                </div>
+            </div>
+
+            <!-- Analysis 5 -->
+            <div class="analysis-block">
+                <div class="analysis-title"><i class="fas fa-syringe"></i> Vaccine Administration by Demographic Group</div>
+                <div class="analysis-subtitle">Comparison of vaccine doses administered among population groups</div>
+                <div class="image-container">
+                    <img src="Screenshot 2026-05-14 235459.png" alt="Vaccination by Group">
+                    <div class="image-caption">Figure 5: Vaccine doses administered to female, male, and elderly populations.</div>
+                </div>
+                <div class="analysis-text">
+                    <span class="data-badge">Observation</span>
+                    Elderly individuals received the highest number of vaccine doses, reflecting priority vaccination strategies for vulnerable populations. Female and male vaccination counts remained comparatively balanced.
+                </div>
+            </div>
+
+            <!-- Analysis 6 -->
+            <div class="analysis-block">
+                <div class="analysis-title"><i class="fas fa-heartbeat"></i> Vaccination Coverage vs Fatality Rate</div>
+                <div class="analysis-subtitle">Relationship between vaccination percentage and fatality trends</div>
+                <div class="image-container">
+                    <img src="Screenshot 2026-05-14 235509.png" alt="Vaccination vs Fatality Trend">
+                    <div class="image-caption">Figure 6: Vaccination coverage and fatality rate trend analysis.</div>
+                </div>
+                <div class="analysis-text">
+                    <span class="data-badge">Observation</span>
+                    As vaccination coverage increased, fatality rates showed a declining trend. This demonstrates the effectiveness of vaccines in reducing severe illness and mortality during later stages of the pandemic.
+                </div>
+            </div>
+
+            <!-- Analysis 7 -->
+            <div class="analysis-block">
+                <div class="analysis-title"><i class="fas fa-table"></i> Country-wise Fatality and Vaccination Comparison</div>
+                <div class="analysis-subtitle">Detailed comparison of fatality rates and vaccination percentages</div>
+                <div class="image-container">
+                    <img src="Screenshot 2026-05-14 235523.png" alt="Country-wise Fatality and Vaccination">
+                    <div class="image-caption">Figure 7: Comparative table of country-wise fatality rates and vaccination coverage.</div>
+                </div>
+                <div class="analysis-text">
+                    <span class="data-badge">Observation</span>
+                    Countries such as Yemen and the Syrian Arab Republic reported higher fatality rates compared to others. The analysis suggests that healthcare infrastructure, preparedness, and vaccination programs influenced mortality outcomes.
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="footer">
+    <i class="fas fa-database"></i> Data Source: WHO COVID-19 Global Daily Data & COV_VAC_UPTAKE_2024 | Analysis Dashboard 2025
+</div>
+
+<script>
+    // ============ TAB 3 CHARTS ============
+    new Chart(document.getElementById('topDeathsChart'), {
+        type: 'bar',
+        data: {
+            labels: ['United States', 'Brazil', 'India', 'Russian Federation', 'Mexico', 'Peru', 'United Kingdom', 'Italy', 'Germany', 'France'],
+            datasets: [{ label: 'Total Deaths', data: [1235885, 703774, 533847, 404290, 335098, 221067, 232112, 198523, 174979, 168202], backgroundColor: '#e53e3e', borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top', labels: { color: '#e8edf2' } } }, scales: { y: { title: { display: true, text: 'Deaths', color: '#9ca3af' }, grid: { color: '#1e2430' } }, x: { ticks: { color: '#e8edf2', rotate: 45 }, grid: { display: false } } } }
+    });
+
+    new Chart(document.getElementById('regionalDeathsChart'), {
+        type: 'bar',
+        data: {
+            labels: ['AMR', 'EUR', 'SEAR', 'EMR', 'WPR', 'AFR', 'OTHER'],
+            datasets: [{ label: 'Cumulative Cases (Millions)', data: [103.4, 39.0, 45.0, 7.6, 9.9, 4.07, 0.07], backgroundColor: '#4299e1' },
+                       { label: 'Cumulative Deaths (Thousands)', data: [1235.9, 1042.9, 653.3, 146.8, 116.2, 102.6, 0.07], backgroundColor: '#e53e3e' }]
+        },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#e8edf2' } } }, scales: { y: { grid: { color: '#1e2430' } }, x: { ticks: { color: '#e8edf2' }, grid: { display: false } } } }
+    });
+
+    new Chart(document.getElementById('demographicChart'), {
+        type: 'bar',
+        data: { labels: ['Elderly (65+)', 'Female', 'Male'], datasets: [{ label: 'Vaccine Doses Administered', data: [81969054, 23014218, 20007335], backgroundColor: '#48bb78', borderRadius: 8 }] },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#e8edf2' } } }, scales: { y: { title: { display: true, text: 'Doses', color: '#9ca3af' }, grid: { color: '#1e2430' } }, x: { ticks: { color: '#e8edf2' }, grid: { display: false } } } }
+    });
+
+    new Chart(document.getElementById('yearlyTrendChart'), {
+        type: 'line',
+        data: { labels: [2020, 2021, 2022, 2023, 2024, 2025, 2026], datasets: [{ label: 'Fatality Rate (%)', data: [1.54, 2.04, 2.44, 2.64, 2.74, 2.84, 0.54], borderColor: '#e53e3e', tension: 0.3 }, { label: 'Vaccination (%)', data: [0.35, 0.35, 0.35, 0.35, 0.35, 40.35, 40.35], borderColor: '#48bb78', tension: 0.3 }] },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#e8edf2' } } }, scales: { y: { grid: { color: '#1e2430' } }, x: { ticks: { color: '#e8edf2' }, grid: { display: false } } } }
+    });
+
+    // Scroll effect for slide-up text
+    window.addEventListener('scroll', () => {
+        const slide = document.getElementById('slideText');
+        const timeline = document.getElementById('timelineSection');
+        if (slide && timeline && timeline.getBoundingClientRect().top < 100) slide.classList.add('scrolled');
+        else if (slide) slide.classList.remove('scrolled');
+    });
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active-tab'));
+            document.getElementById(btn.dataset.tab).classList.add('active-tab');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+</script>
+</body>
+</html>
